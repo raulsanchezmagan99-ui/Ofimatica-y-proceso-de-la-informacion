@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <title>Ofimática y proceso de la información</title>
+  <style>
+    body { font-family: Arial, sans-serif; max-width: 820px; margin: 30px auto; padding: 0 16px; background: #141414; color: #eee; }
+    .barra { background: #222; padding: 14px; border-radius: 8px; margin-bottom: 20px; display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; border: 1px solid #333; }
+    .pregunta { background: #1e1e1e; border: 1px solid #333; border-radius: 8px; padding: 16px; margin-bottom: 16px; }
+    .enunciado { font-weight: bold; margin-bottom: 12px; }
+    .opcion { display: block; margin: 6px 0; padding: 8px 10px; border-radius: 6px; background: #262626; cursor: pointer; }
+    .opcion:hover { background: #303030; }
+    .feedback { margin-top: 10px; padding: 10px; border-radius: 6px; font-size: 0.95em; display: none; }
+    .ok { background: #14331d; border: 1px solid #2b6e3e; color: #9be7b0; display: block; }
+    .ko { background: #3b1717; border: 1px solid #822b2b; color: #f5a3a3; display: block; }
+    button, select { padding: 8px 14px; border-radius: 6px; border: 1px solid #555; background: #2b2b2b; color: #fff; cursor: pointer; }
+    button:hover { background: #3a3a3a; }
+    #resultadoFinal { display: none; background: #1d2939; border: 1px solid #3b5980; padding: 18px; border-radius: 8px; margin-top: 24px; }
+  </style>
+</head>
+<body>
+  <h1>Ofimática y proceso de la información — Cuestionario de Repaso</h1>
+
+  <div class="barra">
+    <div>
+      <label for="escala">Puntuación: </label>
+      <select id="escala" onchange="recalcularNota()">
+        <option value="1,0" selected>+1,00 acierto / 0 fallo (sobre 40)</option>
+        <option value="0.25,-0.08">+0,25 acierto / -0,08 fallo (sobre 10)</option>
+        <option value="1,-0.33">+1,00 acierto / -0,33 fallo (sobre 40)</option>
+      </select>
+    </div>
+    <div>
+      <span id="marcadorVivo">Respondidas: 0/40</span>
+      <button type="button" onclick="mostrarNotaFinal()">Calcular nota final</button>
+      <button type="button" onclick="reiniciarTest()">Repetir test</button>
+    </div>
+  </div>
+
+  <div id="contenedor"></div>
+  <div id="resultadoFinal"></div>
+
+  <script>
+    const preguntas = [
+      { n: 1, q: "¿A qué distancia aproximada de los ojos se debe situar la pantalla del ordenador para no sufrir fatiga visual?", ops: ["A. A menos de 20 centímetros (aproximadamente la longitud del brazo flexionado).", "B. A una distancia de entre 40 y 60 centímetros (aproximadamente la longitud del brazo extendido).", "C. A algo más de un metro y medio.", "D. La distancia es irrelevante si el brillo es bajo."], ok: 1 },
+      { n: 2, q: "¿Cuál de las siguientes herramientas sirve para gestionar bases de datos?", ops: ["A. Microsoft Word.", "B. Microsoft Outlook.", "C. Microsoft Excel.", "D. Microsoft Access"], ok: 3 },
+      { n: 3, q: "¿Qué diferencia existe entre el modelo de color RGB y el modelo CMYK?", ops: ["A. No hay diferencia técnica, solo cambia el nombre según el país.", "B. RGB se utiliza para dispositivos digitales (luz) y CMYK para impresión profesional (tintas).", "C. CMYK solo tiene 4 colores y RGB tiene millones.", "D. RGB es para imprimir y CMYK para ver en pantallas."], ok: 1 },
+      { n: 4, q: "¿Qué es el hardware?", ops: ["A. Los programas del ordenador.", "B. Un sistema de numeración.", "C. Elementos físicos de un sistema informático.", "D. Un lenguaje de programación."], ok: 2 },
+      { n: 5, q: "Acess: En tu base de datos del centro educativo, conectas la tabla 'Alumnos' con la tabla 'Expedientes Médicos'. Sabes que un alumno solo puede tener un único expediente, y un expediente pertenece a un único alumno. ¿Qué tipo de relación estás aplicando?", ops: ["A. Relación de Uno a Varios (1:N).", "B. Relación de Varios a Varios (N:M).", "C. Relación de Uno a Uno (1:1).", "D. Relación matricial indeterminada."], ok: 2 },
+      { n: 6, q: "Al exportar un vídeo digital en tu programa de edición, tienes que configurar el parámetro de los 'frames'. ¿A qué se refiere este término?", ops: ["A. A la proporción de puntos o píxeles por pulgada (ppp o ppi) con los que se puede imprimir una imagen estática.", "B. A cada uno de los fotogramas que forman el vídeo de manera secuencial y cuya sucesión crea la sensación visual de movimiento.", "C. A la dimensión total en píxeles (tamaño de captura) de la salida de vídeo que queremos utilizar en la pantalla.", "D. Al código utilizado para comprimir y descomprimir los datos de un archivo de audio o vídeo digital."], ok: 1 },
+      { n: 7, q: "Al importar los clips de vídeo en Premiere, necesitas organizarlos cronológicamente, decidir cuánto duran y apilarlos en el orden exacto en que los verá el espectador. ¿Cómo se llama el panel de trabajo horizontal donde haces este montaje estructural?", ops: ["A. Ventana de origen.", "B. Línea de tiempo o Timeline.", "C. Panel de control de efectos.", "D. Monitor de programa general."], ok: 1 },
+      { n: 8, q: "Al imprimir tu presentación para dársela al público, quieres que en cada folio salgan 3 diapositivas y un espacio al lado para que ellos escriban sus propios apuntes. ¿Qué opción de impresión eliges?", ops: ["A. Diapositivas de página completa.", "B. Documentos (3 diapositivas por página).", "C. Esquema de solo texto.", "D. Páginas de notas del orador."], ok: 1 },
+      { n: 9, q: "Algunas de las características del uso del correo electrónico:", ops: ["A. Requiere que el emisor y el receptor intervengan al mismo tiempo.", "B. Es uno de los medios con un mayor grado de confidencialidad.", "C. Uno de los inconvenientes es su fácil manipulación.", "D. Es completamente anónimo."], ok: 2 },
+      { n: 10, q: "Copias un artículo legal de una página web y, al pegarlo en tu documento, mantiene un tipo de letra raro y colores que rompen tu diseño. ¿Qué función te permite limpiar esto rápidamente para que adopte el formato por defecto?", ops: ["A. Borrar formato.", "B. Cambiar mayúsculas y minúsculas.", "C. Efectos de texto.", "D. Autocorrección."], ok: 0 },
+      { n: 11, q: "Cuando queremos enviar un mismo documento a varias personas distintas, personalizando cada documento con el nombre de la persona, nos será muy útil la función:", ops: ["A. Formularios.", "B. Búsqueda avanzada.", "C. Encabezado.", "D. Combinar correspondencia."], ok: 3 },
+      { n: 12, q: "Cuando queremos realizar una copia de seguridad que incluya todos los ficheros y directorios, hayan sufrido modificaciones o no, tendremos que realizar una copia:", ops: ["A. Incremental.", "B. Diferencial.", "C. Completa.", "D. Selectiva"], ok: 2 },
+      { n: 13, q: "El teclado que consta de entre 101 y 104 teclas y que contiene teclas cursor y de ayuda a la edición de textos y teclas de control, es:", ops: ["A. El teclado extendido.", "B. El teclado estándar.", "C. El teclado Qwerty.", "D. El teclado mínimo"], ok: 0 },
+      { n: 14, q: "En el programa Adobe Premiere Pro, NO puedo introducir:", ops: ["A. Videos", "B. Música", "C. Imágenes", "D. Archivo PDF"], ok: 3 },
+      { n: 15, q: "En el programa Excel ¿Cómo podemos importar datos?:", ops: ["A. Desde la herramienta Datos > Validación de Datos.", "B. Desde la herramienta Datos > Obtener Datos.", "C. En la pestaña Diseño de Tabla > Iniciar Segmentación de Datos.", "D. Desde la herramienta Datos > Actualizar todo."], ok: 1 },
+      { n: 16, q: "En el programa Excel, ¿Con qué herramienta podemos comentar un conjunto de celdas?:", ops: ["A. Con la opción Nombres definidos, en la pestaña Revisar.", "B. Con la opción Filtros, en la pestaña Insertar.", "C. Con la opción Nuevo Comentario, en la pestaña Revisar.", "D. Con la opción Formato condicional, en la pestaña Inicio"], ok: 2 },
+      { n: 17, q: "En el programa Excel, En caso de que necesitemos modificar la altura de un grupo de filas o el ancho de un grupo de columnas hay ciertas herramientas que podemos utilizar. ¿A qué herramientas de formato se refiere?", ops: ["A. Formato de carácter.", "B. Formato condicional.", "C. Formato de datos.", "D. Formato de filas y columnas."], ok: 3 },
+      { n: 18, q: "En el programa Excel, para seleccionar un conjunto de celdas que no están juntas (por ejemplo, la celda A1 y la celda C10). ¿Qué se debe hacer?", ops: ["A. No es posible seleccionar celdas separadas en Excel.", "B. Seleccionar la columna completa y luego borrar las que no se necesiten, manteniendo pulsada la tecla Alt.", "C. Hacer clic en la primera y arrastrar el ratón hasta la segunda.", "D. Seleccionar la primera y, manteniendo pulsada la tecla de control (Ctrl), hacer clic en la segunda."], ok: 3 },
+      { n: 19, q: "En el programa Word ¿Cuál es la utilidad de insertar una 'Nota al pie' en un documento administrativo o académico?", ops: ["A. Poner el nombre del autor en todas las páginas de forma automática.", "B. Crear un enlace que nos lleve a otra página web.", "C. Numerar automáticamente las páginas del documento.", "D. Añadir una aclaración o citar una fuente bibliográfica sobre un término específico."], ok: 3 },
+      { n: 20, q: "En el programa Word, ¿cuáles son algunas de las herramientas del portapapeles?", ops: ["A. Insertar símbolos.", "B. Copiar, pegar y Deshacer.", "C. Cortar, copiar formato y revisar ortografía.", "D. Copiar formato e insertar viñetas."], ok: 1 },
+      { n: 21, q: "En el programa Word, gracias a la herramienta Reemplazar:", ops: ["A. Podemos buscar una palabra y sustituirla por otra.", "B. Podemos copiar y pegar una palabra.", "C. Podemos cambiar algunas propiedades del documento, como el nombre.", "D. Podemos hacer una revisión ortográfica y gramatical del documento."], ok: 0 },
+      { n: 22, q: "En el programa Word, la herramienta índice de contenidos nos sirve para:", ops: ["A. Crear un índice de tablas e ilustraciones.", "B. Crear un índice del texto.", "C. Crear referencias cruzadas.", "D. Crear un formulario."], ok: 1 },
+      { n: 23, q: "En el programa Word, para hacer una lista numerada de elementos elegiré la opción de:", ops: ["A. Número de página.", "B. Saltos de sección.", "C. Viñetas y numeración.", "D. Estilos."], ok: 2 },
+      { n: 24, q: "En el programa Word, si el comando 'Repetir filas de título' aparece deshabilitado (en gris) al intentar aplicarlo en una tabla, ¿cuál es la causa más probable?", ops: ["A. La tabla ocupa menos de una página", "B. El cursor o la selección no incluye la primera fila de la tabla.", "C. La tabla contiene celdas con fórmulas matemáticas.", "D. El documento tiene activado el 'Control de cambios'."], ok: 1 },
+      { n: 25, q: "En Excel, si quiero calcular la media aritmética de un conjunto de números:", ops: ["A. Puedo hacerlo utilizando la función SUMA.", "B. Puedo hacerlo con la función CONTAR.SI.", "C. Puedo hacerlo con la función PROMEDIO.", "D. Puedo hacerlo con la función SUMAR.SI."], ok: 2 },
+      { n: 26, q: "En Excel, tienes una tabla de 2.000 alumnos, al bajar (hacer scroll) pierdes de vista la primera fila donde están las cabeceras de columnas (DNI, Nombre, Apellidos). ¿Qué herramienta soluciona esto manteniendo la cabecera fija arriba en la pantalla?", ops: ["A. Repetir fila de título.", "B. Inmovilizar paneles o Inmovilizar fila superior.", "C. Ocultar filas intermedias.", "D. Imprimir títulos."], ok: 1 },
+      { n: 27, q: "En mecanografía, ¿qué función tienen las teclas guía del teclado y cuáles son las letras que las identifican?", ops: ["A. Permiten introducir números rápidamente y son las teclas 1 y 0.", "B. Sirven para localizar la posición inicial de los dedos y son las letras F y J.", "C. Permiten activar las mayúsculas y son las teclas Shift.", "D. Sirven para insertar espacios entre palabras y son las teclas Alt."], ok: 1 },
+      { n: 28, q: "En un formulario, necesitas asegurar que el destinatario marque la provincia de residencia sin cometer faltas de ortografía, obligándole a escoger una de las 50 opciones posibles preestablecidas. ¿Qué campo interactivo insertas?", ops: ["A. Control de texto enriquecido libre.", "B. Control de casilla de verificación.", "C. Control de lista desplegable (o cuadro combinado).", "D. Referencia cruzada a un diccionario."], ok: 2 },
+      { n: 29, q: "Estás redactando un trabajo y temes perder tu avance si se produce un apagón o el ordenador se bloquea. ¿Qué función del procesador previene esta pérdida de información?", ops: ["A. El modo de concentración.", "B. El Autoguardado.", "C. La herramienta Rehacer.", "D. El control de cambios."], ok: 1 },
+      { n: 30, q: "Estás trabajando con un borrador y quieres ver qué diferencias exactas hay frente a una versión anterior guardada por el sistema. ¿Qué funcionalidad utilizas tras seleccionar la versión antigua?", ops: ["A. Restringir edición.", "B. Control de cambios en tiempo real.", "C. Comparar versiones.", "D. Combinar celdas."], ok: 2 },
+      { n: 31, q: "Excel: En una factura, el cliente teclea el 'Código del Producto' e instantáneamente, en la celda de al lado, aparece el 'Nombre del Producto' de forma automática leyendo tu base de datos del almacén. ¿Qué función matemática logra esto?", ops: ["A. =BUSCAR_FILTRO()", "B. =BUSCARV()", "C. =ASIGNAR_VALOR()", "D. =CONTAR.SI()"], ok: 1 },
+      { n: 32, q: "La herramienta Microsoft Excel:", ops: ["A. Permite procesar textos.", "B. Permite procesar hojas de cálculo.", "C. Es un gestor de bases de datos.", "D. Permite realizar presentaciones con diapositivas."], ok: 1 },
+      { n: 33, q: "Para un mantenimiento óptimo del equipo:", ops: ["A. Se recomienda mantener la versión original del antivirus, sin realizar actualizaciones.", "B. Se recomienda limpiar el ordenador con un paño mojado, manteniéndolo enchufado a la corriente para que no se apague.", "C. Evitar tener instalados cortafuegos en nuestro ordenador, ya que podría entrar un virus.", "D. Se recomienda utilizar una aspiradora para limpiar el teclado."], ok: 3 },
+      { n: 34, q: "Power Point: Quieres que, al pasar de la diapositiva 1 a la diapositiva 2, la imagen parezca que se desvanece sutilmente. ¿Qué estás aplicando?", ops: ["A. Una animación de entrada.", "B. Una transición.", "C. Un patrón de notas.", "D. Una macro de movimiento."], ok: 1 },
+      { n: 35, q: "Respecto a las redes de área local...:", ops: ["A. Requieren un mantenimiento por parte de un administrador de redes.", "B. Tienen un coste elevado, por lo que no son muy utilizadas por las empresas.", "C. Se utilizan en largas distancias, por su gran capacidad de comunicación.", "D. No permiten compartir recursos entre los equipos"], ok: 0 },
+      { n: 36, q: "Según la técnica de escritura al tacto, ¿qué dedo es el encargado de pulsar la barra espaciadora de forma preferente?", ops: ["A. El dedo corazón de la mano izquierda.", "B. El dedo meñique de la mano derecha.", "C. Cualquiera de los dos dedos pulgares.", "D. Cualquiera de los dedos índices."], ok: 2 },
+      { n: 37, q: "Selecciona qué hace una instalación completa:", ops: ["A. Se instalan todos los archivos.", "B. Se instalan los componentes mínimos.", "C. Instalamos los componentes estándar.", "D. El usuario elige que herramientas instalará."], ok: 0 },
+      { n: 38, q: "Tienes una celda donde has introducido el importe de un alquiler, pero se muestra con un montón de símbolos extraños de almohadilla ('######'). ¿Cuál es el motivo técnico de este error visual?", ops: ["A. La fórmula introducida tiene un error cíclico irresoluble.", "B. El ancho de la columna es demasiado estrecho para mostrar el número completo.", "C. El formato de la celda está configurado en un idioma distinto.", "D. Se ha detectado una incompatibilidad de la versión."], ok: 1 },
+      { n: 39, q: "Trabajas en el departamento de marketing de una marca de cosmética y vas a mandar a la imprenta el nuevo catálogo de productos. El técnico te pide que confirmes la 'resolución de impresión' de las fotografías antes de imprimir. ¿Qué parámetro técnico exacto debes comprobar en los archivos?", ops: ["A. Que la unidad más pequeña en la que se fracciona cada imagen tenga un color homogéneo.", "B. Que el modelo de color se base en la combinación de píxeles rojo, verde y azul.", "C. La proporción de puntos o píxeles por pulgada (ppp) con los que se imprimirá la imagen en el papel.", "D. Que las fotografías tengan una profundidad estándar de 24 bits."], ok: 2 },
+      { n: 40, q: "Vas a enviar la felicitación navideña de la empresa a 500 clientes. ¿En qué campo debes introducir sus direcciones obligatoriamente para cumplir con la Ley de Protección de Datos y que no vean los correos de los demás?", ops: ["A. En el campo PARA.", "B. En el campo CC (Copia de Carbón).", "C. En el campo CCO (Copia de Carbón Oculta).", "D. En el Asunto."], ok: 2 }
+    ];
+
+    const seleccion = Array(preguntas.length).fill(null);
+
+    function renderizar() {
+      const cont = document.getElementById("contenedor");
+      cont.innerHTML = "";
+      for (let idx = 0; idx < preguntas.length; idx++) {
+        const p = preguntas[idx];
+        const div = document.createElement("div");
+        div.className = "pregunta";
+
+        const enun = document.createElement("div");
+        enun.className = "enunciado";
+        enun.textContent = "Pregunta " + p.n + ": " + p.q;
+        div.appendChild(enun);
+
+        for (let oIdx = 0; oIdx < p.ops.length; oIdx++) {
+          const label = document.createElement("label");
+          label.className = "opcion";
+
+          const input = document.createElement("input");
+          input.type = "radio";
+          input.name = "p" + idx;
+          input.value = String(oIdx);
+          input.addEventListener("change", (function(i, o) {
+            return function() { responder(i, o); };
+          })(idx, oIdx));
+
+          label.appendChild(input);
+          label.appendChild(document.createTextNode(" " + p.ops[oIdx]));
+          div.appendChild(label);
+        }
+
+        const fb = document.createElement("div");
+        fb.id = "fb-" + idx;
+        fb.className = "feedback";
+        div.appendChild(fb);
+
+        cont.appendChild(div);
+      }
+      actualizarMarcador();
+    }
+
+    function responder(idx, oIdx) {
+      seleccion[idx] = oIdx;
+      const p = preguntas[idx];
+      const fb = document.getElementById("fb-" + idx);
+      if (oIdx === p.ok) {
+        fb.className = "feedback ok";
+        fb.textContent = "Correcto. Respuesta correcta: " + p.ops[p.ok];
+      } else {
+        fb.className = "feedback ko";
+        fb.textContent = "Incorrecto. La respuesta correcta es: " + p.ops[p.ok];
+      }
+      actualizarMarcador();
+    }
+
+    function calcularPuntos() {
+      const partes = document.getElementById("escala").value.split(",");
+      const valOk = Number(partes[0]);
+      const valKo = Number(partes[1]);
+      let aciertos = 0, fallos = 0, blancos = 0, puntos = 0;
+      for (let i = 0; i < seleccion.length; i++) {
+        const sel = seleccion[i];
+        if (sel === null) {
+          blancos++;
+        } else if (sel === preguntas[i].ok) {
+          aciertos++;
+          puntos += valOk;
+        } else {
+          fallos++;
+          puntos += valKo;
+        }
+      }
+      return { aciertos: aciertos, fallos: fallos, blancos: blancos, puntos: puntos };
+    }
+
+    function actualizarMarcador() {
+      const r = calcularPuntos();
+      const resp = preguntas.length - r.blancos;
+      document.getElementById("marcadorVivo").textContent =
+        "Respondidas: " + resp + "/" + preguntas.length + " | Aciertos: " + r.aciertos + " | Fallos: " + r.fallos + " | Puntos: " + r.puntos.toFixed(2);
+    }
+
+    function mostrarNotaFinal() {
+      const r = calcularPuntos();
+      const escalaVal = document.getElementById("escala").value;
+      const nota10 = escalaVal === "0.25,-0.08" ? r.puntos : (r.puntos / preguntas.length) * 10;
+      const box = document.getElementById("resultadoFinal");
+      box.style.display = "block";
+      box.innerHTML =
+        "<h2>Resultado final</h2>" +
+        "<p><strong>Aciertos:</strong> " + r.aciertos + " | <strong>Fallos:</strong> " + r.fallos + " | <strong>En blanco:</strong> " + r.blancos + "</p>" +
+        "<p><strong>Puntuación bruta:</strong> " + r.puntos.toFixed(2) + "</p>" +
+        "<p><strong>Nota sobre 10:</strong> " + nota10.toFixed(2) + " / 10</p>";
+      box.scrollIntoView({ behavior: "smooth" });
+    }
+
+    function recalcularNota() {
+      actualizarMarcador();
+      if (document.getElementById("resultadoFinal").style.display === "block") {
+        mostrarNotaFinal();
+      }
+    }
+
+    function reiniciarTest() {
+      seleccion.fill(null);
+      document.getElementById("resultadoFinal").style.display = "none";
+      renderizar();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    renderizar();
+  </script>
+</body>
+</html>
